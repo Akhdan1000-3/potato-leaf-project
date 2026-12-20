@@ -251,7 +251,7 @@ class _HomePageState extends State<HomePage> {
     _source = alasan == null ? 'Model di HP' : 'Model di HP (API gagal: $alasan)';
   }
 
-  // Ukur rata-rata waktu inferensi: 5 kali pemanasan, lalu 50 kali pengukuran.
+   // Ukur waktu inferensi: 5 kali pemanasan, lalu 50 kali pengukuran.
   Future<void> _benchmark() async {
     if (_interpreter == null || _input == null) return;
     setState(() {
@@ -269,11 +269,18 @@ class _HomePageState extends State<HomePage> {
       sw.stop();
       times.add(sw.elapsedMicroseconds / 1000.0);
     }
-    times.sort();
     final mean = times.reduce((a, b) => a + b) / times.length;
-    final median = times[times.length ~/ 2];
+    final variance = times
+            .map((t) => (t - mean) * (t - mean))
+            .reduce((a, b) => a + b) /
+        (times.length - 1);
+    final sd = math.sqrt(variance);
+    times.sort();
+    final median = (times[24] + times[25]) / 2;
     setState(() {
-      _bench = 'Rata-rata ${mean.toStringAsFixed(2)} ms, median ${median.toStringAsFixed(2)} ms '
+      _bench = 'Rata-rata ${mean.toStringAsFixed(2)} ms, SD ${sd.toStringAsFixed(2)} ms, '
+          'median ${median.toStringAsFixed(2)} ms, '
+          'min ${times.first.toStringAsFixed(2)} ms, maks ${times.last.toStringAsFixed(2)} ms '
           '(50 kali, setelah 5 kali pemanasan)';
       _busy = false;
     });
